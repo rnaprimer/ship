@@ -187,6 +187,10 @@ combat and no inventory.
   body, frame for frame. `node scripts/preview-outfits.ts out.png [scale] [roles]` writes an
   enlarged preview. The lists in `src/game/outfits.ts` are stored by index, so only append to them.
 
+## Missions (owner decision 2026-11-29)
+
+Mission 01, "The Captain's Missing Compass", is a seven-stage adventure: cabin clues, a crate maze, a parrot chase, a locked door and a compass-lock chest. It comes with pirate ranks from XP, gold, a sea bag, a journal, achievements and the Secret Deck unlock. The server decides every step, and rewards are paid exactly once. Architecture, testing and release notes are in [docs/MISSIONS.md](docs/MISSIONS.md).
+
 ## How it fits together
 
 ```

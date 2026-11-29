@@ -13,7 +13,11 @@ describe.skipIf(!hasDb || !publishable)("anonymous access is denied", () => {
   const anon = () =>
     createClient(process.env.SUPABASE_URL!, publishable!, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  it.each(["ships", "players", "boarding_invites", "player_sessions", "player_positions", "processed_events", "rate_limits", "admin_audit"])(
+  it.each([
+    "ships", "players", "boarding_invites", "player_sessions", "player_positions", "processed_events", "rate_limits", "admin_audit",
+    "missions", "items", "achievements", "player_missions", "player_progression", "player_inventory", "player_discoveries",
+    "player_achievements", "player_area_unlocks", "reward_transactions",
+  ])(
     "cannot read or write %s",
     async (table) => {
       const read = await anon().from(table).select("*").limit(1);
@@ -34,6 +38,12 @@ describe.skipIf(!hasDb || !publishable)("anonymous access is denied", () => {
       p_session_hash: "0".repeat(64), p_session_expires: new Date().toISOString(), p_map_id: "ship-main",
       p_map_version: 1, p_spawn_x: 0, p_spawn_y: 0, p_spawn_direction: "up",
     }],
+    ["player_game_state", { p_player_id: "00000000-0000-4000-8000-000000000000" }],
+    ["mission_transition", { p_player_id: "00000000-0000-4000-8000-000000000000", p_mission_id: "mission_001", p_expected_version: -1, p_objective: "x", p_progress: {}, p_gives: [], p_takes: [] }],
+    ["complete_mission", { p_player_id: "00000000-0000-4000-8000-000000000000", p_mission_id: "mission_001", p_expected_version: 1, p_progress: {}, p_takes: [] }],
+    ["admin_mission_stats", { p_ship_id: "main" }],
+    ["admin_update_mission", { p_ship_id: "main", p_mission_id: "mission_001", p_active: false, p_xp: 0, p_gold: 0, p_actor: "x" }],
+    ["admin_reset_player_mission", { p_ship_id: "main", p_player_id: "00000000-0000-4000-8000-000000000000", p_mission_id: "mission_001", p_actor: "x" }],
     ["set_outfit", { p_player_id: "00000000-0000-4000-8000-000000000000", p_character_variant: 0, p_crew_role: 1, p_outfit_color: 0, p_hat: 0 }],
     ["touch_session", { p_token_hash: "0".repeat(64), p_renew_before: new Date().toISOString(), p_new_expires: new Date().toISOString() }],
     ["save_position", {

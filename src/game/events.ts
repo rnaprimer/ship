@@ -5,6 +5,8 @@
  */
 import type { Direction } from "./types";
 import type { Outfit } from "./outfits";
+import type { GameState, MissionReward } from "./missions/store";
+import type { At, Effect } from "./missions/types";
 
 export type GameEvents = {
   /** Game finished loading and the player has spawned. */
@@ -41,6 +43,25 @@ export type GameEvents = {
   roleAction: Record<string, never>;
   /** A fresh passenger list (polled while the page is visible), to update who is stale. */
   passengers: { passengers: { username: string; active: boolean }[] };
+  /** The player's game state changed (from the server). */
+  game: { game: GameState };
+  /** The server answered a mission request. */
+  missionResult: { ok: boolean; error?: string; effects: Effect[]; reward?: MissionReward; request: string };
+  /** The scene asks the store to act: accept a mission or send a gameplay event. */
+  missionAccept: { missionId: string; at: At };
+  missionSend: { missionId: string; event: import("./missions/types").MissionEvent };
+  /** A character speaks in the dialogue box (the captain). `offer` shows Accept / Not now. */
+  dialogue: { speaker: string; text: string; offer?: { missionId: string; at: At } } | null;
+  /** Open the chest lock puzzle. */
+  chestPuzzle: { missionId: string; object: string; at: At } | null;
+  /** A timed challenge is running (ms left), finished, or failed. */
+  challenge: { state: "running"; leftMs: number } | { state: "failed" } | { state: "idle" };
+  /** Ask the game to restart the chase (Try again). */
+  challengeRetry: Record<string, never>;
+  /** Put the cargo maze's crates back where they started. */
+  resetCrates: Record<string, never>;
+  /** Locked places the player can't travel to yet. */
+  lockedTravel: { mapId: string; name: string };
   /** Debug stats, emitted about once per second. */
   stats: { fps: number; x: number; y: number; direction: Direction };
 };

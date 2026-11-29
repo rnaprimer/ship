@@ -17,7 +17,9 @@ export type ActivityKind =
   | "potion"
   | "ritual"
   | "target"
-  | "globe";
+  | "globe"
+  /** Go to another map (hatches and ladders); `text` is the map id. */
+  | "travel";
 
 /** Something usable on a map: a rect in tiles plus the prompt shown when you're near it. */
 export type Interactable = {

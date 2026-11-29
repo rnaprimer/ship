@@ -4,6 +4,7 @@ import personalCabin from "./generated/personal-cabin.json";
 import swimmingPool from "./generated/swimming-pool.json";
 import secretDeck from "./generated/secret-deck.json";
 import secondDeck from "./generated/second-deck.json";
+import cargoHold from "./generated/cargo-hold.json";
 import type { WalkableMap } from "../systems/walkability";
 
 /**
@@ -17,6 +18,7 @@ export const MAPS = {
   "swimming-pool": swimmingPool as WalkableMap,
   "secret-deck": secretDeck as WalkableMap,
   "second-deck": secondDeck as WalkableMap,
+  "cargo-hold": cargoHold as WalkableMap,
 } as const;
 
 export type MapId = keyof typeof MAPS;

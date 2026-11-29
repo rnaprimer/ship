@@ -16,6 +16,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/admin" className="text-slate-600 hover:text-slate-900">Overview</Link>
           <Link href="/admin/players" className="text-slate-600 hover:text-slate-900">Players</Link>
           <Link href="/admin/invites" className="text-slate-600 hover:text-slate-900">Invitations</Link>
+          <Link href="/admin/missions" className="text-slate-600 hover:text-slate-900">Missions</Link>
         </nav>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>

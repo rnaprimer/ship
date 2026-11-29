@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { ASSET_BASE, MAP_IDS } from "../maps";
 import { CHARACTER_FRAME, CHARACTER_TEXTURE, createCharacterAnims } from "../entities/characterAnims";
 import { HAT_TEXTURE, LAYER_FRAME, OUTFIT_TEXTURE } from "../entities/CharacterLayers";
+import { MISSION_TEXTURES } from "../missions/MissionController";
 
 export const ASSETS = {
   ocean: "ocean",
@@ -52,6 +53,15 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet(ASSETS.flame, "anims/flame.png", { frameWidth: 7, frameHeight: 10 });
     this.load.spritesheet(ASSETS.flameSmall, "anims/flame_small.png", { frameWidth: 3, frameHeight: 5 });
     this.load.spritesheet(ASSETS.parrot, "anims/parrot.png", { frameWidth: 14, frameHeight: 14 });
+    // Mission 1 (2026-11-29): the captain, door, chest, crates, icons and sparkles.
+    this.load.spritesheet(MISSION_TEXTURES.captain, "mission/captain.png", { frameWidth: 24, frameHeight: 32 });
+    this.load.spritesheet(MISSION_TEXTURES.door, "mission/door.png", { frameWidth: 16, frameHeight: 32 });
+    this.load.spritesheet(MISSION_TEXTURES.chest, "mission/chest.png", { frameWidth: 26, frameHeight: 22 });
+    this.load.spritesheet(MISSION_TEXTURES.sparkle, "mission/sparkle.png", { frameWidth: 5, frameHeight: 5 });
+    this.load.image(MISSION_TEXTURES.crate, "mission/push_crate.png");
+    this.load.image(MISSION_TEXTURES.marker, "mission/marker.png");
+    this.load.image(MISSION_TEXTURES.key, "mission/key.png");
+    this.load.image(MISSION_TEXTURES.compass, "mission/compass.png");
   }
 
   create() {

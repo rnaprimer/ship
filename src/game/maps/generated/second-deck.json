@@ -170,6 +170,16 @@
       "y": 16,
       "w": 2,
       "h": 2
+    },
+    {
+      "id": "travel-78-23",
+      "kind": "travel",
+      "label": "Climb down to the cargo hold",
+      "x": 78,
+      "y": 23,
+      "w": 4,
+      "h": 4,
+      "text": "cargo-hold"
     }
   ],
   "flames": [

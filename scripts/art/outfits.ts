@@ -71,7 +71,7 @@ function poseFor(dir: Dir, frame: number): Pose {
 }
 
 /** Draws into one 24×32 layer frame using body coordinates (0..15, 0..23). */
-class Layer {
+export class Layer {
   readonly canvas = new Canvas(LAYER_W, LAYER_H);
   set(x: number, y: number, color: Color) {
     this.canvas.set(x + OX, y + OY, color);
@@ -126,7 +126,7 @@ class Layer {
 }
 
 /** Copies a layer frame into a sheet cell, mirrored when asked. */
-function blit(sheet: Canvas, layer: Layer, col: number, row: number, mirror: boolean) {
+export function blit(sheet: Canvas, layer: Layer, col: number, row: number, mirror: boolean) {
   const src = layer.canvas.data;
   for (let y = 0; y < LAYER_H; y++)
     for (let x = 0; x < LAYER_W; x++) {
@@ -397,7 +397,7 @@ function decorate(L: Layer, role: RoleId, view: View, p: Pose, k: Colors) {
   }
 }
 
-function drawOutfitFrame(role: RoleId, color: number, dir: Dir, frame: number): { layer: Layer; mirror: boolean } {
+export function drawOutfitFrame(role: RoleId, color: number, dir: Dir, frame: number): { layer: Layer; mirror: boolean } {
   const view: View = dir === "right" ? "left" : dir;
   const c = OUTFIT_COLORS[color];
   const k: Colors = { m: c.main, d: c.dark, l: mix(c.main, "#ffffff", 0.3) };
@@ -534,18 +534,26 @@ export function drawHats(): Canvas {
     DIRECTION_ORDER.forEach((dir, d) => {
       const art = HATS[id];
       const rows = dir === "down" ? art.front : dir === "up" ? (art.back ?? art.front) : art.side;
+      void rows;
       for (let f = 0; f < FRAMES_PER_ROW; f++) {
-        const L = new Layer();
-        const b = poseFor(dir, f).bob;
-        rows.forEach((r, y) =>
-          [...r].forEach((ch, x) => {
-            if (ch === ".") return;
-            L.set(x, art.top + y + b, art.pal[ch]);
-          }),
-        );
-        blit(sheet, L, f, h * DIRECTION_ORDER.length + d, dir === "right");
+        blit(sheet, drawHatFrame(id, dir, f), f, h * DIRECTION_ORDER.length + d, dir === "right");
       }
     }),
   );
   return sheet;
+}
+
+/** One hat frame (facing left for "right"; mirror when copying). */
+export function drawHatFrame(id: (typeof HAT_IDS)[number], dir: Dir, frame: number): Layer {
+  const art = HATS[id];
+  const rows = dir === "down" ? art.front : dir === "up" ? (art.back ?? art.front) : art.side;
+  const L = new Layer();
+  const b = poseFor(dir, frame).bob;
+  rows.forEach((r, y) =>
+    [...r].forEach((ch, x) => {
+      if (ch === ".") return;
+      L.set(x, art.top + y + b, art.pal[ch]);
+    }),
+  );
+  return L;
 }

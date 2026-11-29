@@ -1116,3 +1116,30 @@ export function ritualCircle(size: number): Prop {
     },
   };
 }
+
+/** A dropped letter: folded paper with a red wax seal. Walkable. */
+export const letter: Prop = {
+  w: 1,
+  h: 1,
+  block: false,
+  draw(p) {
+    p.ellipse(8, 13, 6, 2, "#1a0d05", 0.3);
+    p.box(3, 6, 10, 7, C.cream, O);
+    p.hline(5, 8, 6, C.creamDark);
+    p.hline(5, 10, 5, C.creamDark);
+    p.rect(10, 10, 2, 2, C.red);
+  },
+};
+
+/** A ship's ladder against the wall (top-down), one tile wide. */
+export const ladder: Prop = {
+  w: 1,
+  h: 2,
+  draw(p) {
+    p.rect(2, 0, 2, 32, C.beam);
+    p.rect(12, 0, 2, 32, C.beam);
+    for (let y = 3; y < 32; y += 6) p.rect(2, y, 12, 2, C.beamLight);
+    p.vline(2, 0, 32, O);
+    p.vline(13, 0, 32, O);
+  },
+};

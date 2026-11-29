@@ -5,6 +5,7 @@ import { BootScene } from "./scenes/BootScene";
 import { PreloadScene } from "./scenes/PreloadScene";
 import { ShipScene } from "./scenes/ShipScene";
 import { REGISTRY } from "./registry";
+import type { GameState } from "./missions/store";
 
 export type GameOptions = {
   parent: HTMLElement;
@@ -13,6 +14,8 @@ export type GameOptions = {
   passengers: PassengerProfile[];
   initialPosition: StartPosition;
   savePosition: PositionSaver;
+  /** Missions, rank and inventory at load. */
+  game: GameState;
 };
 
 export function createGame(options: GameOptions): Phaser.Game {
@@ -45,6 +48,7 @@ export function createGame(options: GameOptions): Phaser.Game {
         game.registry.set(REGISTRY.passengers, options.passengers);
         game.registry.set(REGISTRY.initialPosition, options.initialPosition);
         game.registry.set(REGISTRY.savePosition, options.savePosition);
+        game.registry.set(REGISTRY.game, options.game);
       },
     },
     scene: [BootScene, PreloadScene, ShipScene],

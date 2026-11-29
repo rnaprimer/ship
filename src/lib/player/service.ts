@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { readSessionToken, renewBefore, sessionCookie, sessionExpiry, sessionTokenHash } from "../auth/session";
-import { savePosition, touchSession, type SessionPlayer } from "../db/rpc";
+import { playerGameState, savePosition, touchSession, type SessionPlayer } from "../db/rpc";
+import { isAreaLocked, LOCKED_AREAS } from "@/game/items";
 import { getMap } from "@/game/maps";
 import { isFootprintWalkable } from "@/game/systems/walkability";
 import { PLAYER_SPEED } from "@/game/systems/movement";
@@ -56,7 +57,13 @@ export const POSITION_RULES = {
   minIntervalMs: 1000,
 };
 
-export type PositionError = "WRONG_MAP" | "NOT_WALKABLE" | "TOO_SOON" | "TOO_FAST";
+export type PositionError = "WRONG_MAP" | "NOT_WALKABLE" | "TOO_SOON" | "TOO_FAST" | "LOCKED";
+
+/** Places a mission unlocks (the Secret Deck) are off limits until then. */
+export async function isMapLockedFor(playerId: string, mapId: string): Promise<boolean> {
+  if (!Object.hasOwn(LOCKED_AREAS, mapId)) return false;
+  return isAreaLocked(mapId, (await playerGameState(playerId)).areas);
+}
 
 export async function savePlayerPosition(
   playerId: string,
@@ -65,6 +72,7 @@ export async function savePlayerPosition(
   const map = getMap(body.mapId);
   if (!map || body.mapVersion !== map.mapVersion) return { ok: false, error: "WRONG_MAP" };
   if (!isFootprintWalkable(map, body.x, body.y)) return { ok: false, error: "NOT_WALKABLE" };
+  if (await isMapLockedFor(playerId, body.mapId)) return { ok: false, error: "LOCKED" };
   const result = await savePosition({
     playerId,
     mapId: body.mapId,

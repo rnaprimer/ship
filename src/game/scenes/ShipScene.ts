@@ -14,6 +14,10 @@ import { award, hasPerk, loadSkills, perkAt, saveSkills, SKILLS, type StoredSkil
 import { boom, click, clink, shanty, splash } from "../systems/sfx";
 import { ActivityEffects } from "../effects/ActivityEffects";
 import { PLAIN_OUTFIT, cleanOutfit, roleOf, type Outfit } from "../outfits";
+import { MissionController, type MissionTarget } from "../missions/MissionController";
+import type { GameState } from "../missions/store";
+import { LOCKED_AREAS } from "../items";
+import { footstep } from "../systems/sfx";
 
 export const DEPTH = {
   ocean: -20,
@@ -54,6 +58,9 @@ export class ShipScene extends Phaser.Scene {
   // Activities (Milestone 8).
   private fx!: ActivityEffects;
   private near: Interactable | null = null;
+  private nearMission: MissionTarget | null = null;
+  private mission: MissionController | null = null;
+  private stepMs = 0;
   private paused = false;
   private busyUntil = 0;
   private drift = 0;
@@ -175,6 +182,24 @@ export class ShipScene extends Phaser.Scene {
     this.cleanup.push(this.bus.on("travel", ({ mapId }) => this.travel(mapId)));
     // Activities: E or Space, or the on-screen button.
     this.fx = new ActivityEffects(this, DEPTH.effects);
+    // Missions (2026-11-29): the captain, clues, crates, parrot, door and chest.
+    this.nearMission = null;
+    this.mission = new MissionController(this, {
+      bus: this.bus,
+      map: this.map,
+      player: this.player,
+      fx: this.fx,
+      depth: DEPTH,
+      username: profile.username,
+      game: this.registry.get(REGISTRY.game) as GameState,
+      say: (text) => this.say(text),
+      input: () => {
+        const stick = Math.hypot(this.stick.x, this.stick.y) < JOYSTICK_DEADZONE ? { x: 0, y: 0 } : this.stick;
+        return combineInput(this.keyboardVector(), stick);
+      },
+      isFrozen: () => this.traveling || this.paused,
+    });
+    this.cleanup.push(this.bus.on("game", ({ game }) => this.registry.set(REGISTRY.game, game)));
     const use = () => this.activate();
     kb?.on("keydown-E", use);
     kb?.on("keydown-SPACE", use);
@@ -229,6 +254,8 @@ export class ShipScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.afterPhysics, this);
       this.passengers.forEach((p) => p.destroy());
       this.passengers = [];
+      this.mission?.destroy();
+      this.mission = null;
       this.cleanup.forEach((fn) => fn());
       this.cleanup = [];
     });
@@ -242,6 +269,12 @@ export class ShipScene extends Phaser.Scene {
     const target = getMap(mapId);
     if (!target || this.traveling) return;
     if (target.mapId === this.map.mapId) return;
+    if (this.mission?.isLocked(target.mapId)) {
+      const lock = LOCKED_AREAS[target.mapId];
+      this.say(`The ${lock.name} is locked. Finish "The Captain's Missing Compass" to open it.`);
+      this.bus.emit("lockedTravel", { mapId: target.mapId, name: lock.name });
+      return;
+    }
     this.traveling = true;
     this.stick = { x: 0, y: 0 };
     this.player.applyInput({ x: 0, y: 0 });
@@ -314,6 +347,11 @@ export class ShipScene extends Phaser.Scene {
   }
 
   private activate() {
+    if (this.nearMission && !this.paused && !this.traveling && this.time.now >= this.busyUntil) {
+      this.busyUntil = this.time.now + 400;
+      this.mission?.activate(this.nearMission.id);
+      return;
+    }
     const it = this.near;
     if (!it || this.paused || this.traveling || this.time.now < this.busyUntil) return;
     this.busyUntil = this.time.now + 600;
@@ -393,6 +431,9 @@ export class ShipScene extends Phaser.Scene {
           this.fx.burst(cx, cy - 4, { count: 6, colors: [0xead8a8], spread: 6, life: 400 });
           this.say(Math.random() < 0.4 ? "Bullseye!" : "Thunk. Just off the mark.");
         });
+        break;
+      case "travel":
+        if (it.text) this.travel(it.text);
         break;
       case "globe":
         click(700);
@@ -727,6 +768,16 @@ export class ShipScene extends Phaser.Scene {
     const sway = this.time.now < this.tipsyUntil ? Math.round(Math.sin(t * 2.2) * 5) : 0;
     this.cameras.main.setFollowOffset(sway, 12);
     for (const p of this.passengers) p.update(delta, DEPTH.characters);
+    this.mission?.update(delta);
+    // Footsteps on the boards while walking.
+    const body = this.player.sprite.body as Phaser.Physics.Arcade.Body;
+    if (!frozen && body.velocity.lengthSq() > 100) {
+      this.stepMs -= delta;
+      if (this.stepMs <= 0) {
+        footstep();
+        this.stepMs = 300;
+      }
+    } else this.stepMs = 0;
     if (this.parrot) {
       const tx = this.player.x + 10;
       const ty = this.player.y - 30 + Math.round(Math.sin(t * 3) * 2);
@@ -762,10 +813,14 @@ export class ShipScene extends Phaser.Scene {
   private afterPhysics() {
     this.player.syncVisuals(DEPTH.characters);
     // What's within reach? Tell the HUD when it changes.
-    const near = this.traveling || this.paused ? null : nearestInteractable(this.map.interactables, this.player.x, this.player.y);
-    if (near?.id !== this.near?.id) {
+    // Mission things in reach win over ordinary activities.
+    const nearMission = this.traveling || this.paused ? null : (this.mission?.nearest(this.player.x, this.player.y) ?? null);
+    const near = this.traveling || this.paused || nearMission ? null : nearestInteractable(this.map.interactables, this.player.x, this.player.y);
+    if (near?.id !== this.near?.id || nearMission?.id !== this.nearMission?.id || nearMission?.label !== this.nearMission?.label) {
       this.near = near;
-      this.bus.emit("prompt", near ? { label: near.label } : null);
+      this.nearMission = nearMission;
+      const label = nearMission?.label ?? near?.label;
+      this.bus.emit("prompt", label ? { label } : null);
     }
     const area = areaAt(this.map, this.player.x, this.player.y - 3);
     if (area && area !== this.currentArea) {

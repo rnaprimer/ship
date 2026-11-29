@@ -314,3 +314,109 @@ export function resumeWithCode(shipId: string, codeHash: string, sessionHash: st
     ResumeResult,
   );
 }
+
+// --- Missions (owner decision 2026-11-29) -----------------------------------
+
+const MissionRow = z.object({
+  mission_id: z.string(),
+  status: z.enum(["ACTIVE", "COMPLETED"]),
+  objective: z.string().nullable(),
+  progress: z.record(z.string(), z.unknown()),
+  version: z.number().int(),
+  accepted_at: z.string(),
+  completed_at: z.string().nullable(),
+});
+export type MissionRow = z.infer<typeof MissionRow>;
+
+const GameState = z.object({
+  progression: z.object({ xp: z.number().int(), gold: z.number().int() }),
+  missions: z.array(MissionRow),
+  catalogue: z.array(z.object({ id: z.string(), is_active: z.boolean(), configuration: z.record(z.string(), z.unknown()) })),
+  inventory: z.array(z.object({ item_id: z.string(), quantity: z.number().int() })),
+  discoveries: z.array(z.string()),
+  achievements: z.array(z.string()),
+  areas: z.array(z.string()),
+});
+export type GameStateRow = z.infer<typeof GameState>;
+
+export function playerGameState(playerId: string) {
+  return call("player_game_state", { p_player_id: playerId }, GameState);
+}
+
+export function missionTransition(args: {
+  playerId: string;
+  missionId: string;
+  expectedVersion: number;
+  objective: string | null;
+  progress: Record<string, unknown>;
+  gives: string[];
+  takes: string[];
+}) {
+  return call(
+    "mission_transition",
+    {
+      p_player_id: args.playerId,
+      p_mission_id: args.missionId,
+      p_expected_version: args.expectedVersion,
+      p_objective: args.objective,
+      p_progress: args.progress,
+      p_gives: args.gives,
+      p_takes: args.takes,
+    },
+    z.enum(["OK", "CONFLICT", "MISSING_ITEM", "INACTIVE"]),
+  );
+}
+
+const CompleteResult = z.object({
+  status: z.enum(["OK", "ALREADY", "CONFLICT", "MISSING_ITEM"]),
+  xp_before: z.number().int().optional(),
+  xp_after: z.number().int().optional(),
+  gold_after: z.number().int().optional(),
+  granted: z.boolean().optional(),
+});
+
+export function completeMission(args: { playerId: string; missionId: string; expectedVersion: number; progress: Record<string, unknown>; takes: string[] }) {
+  return call(
+    "complete_mission",
+    {
+      p_player_id: args.playerId,
+      p_mission_id: args.missionId,
+      p_expected_version: args.expectedVersion,
+      p_progress: args.progress,
+      p_takes: args.takes,
+    },
+    CompleteResult,
+  );
+}
+
+const MissionStat = z.object({
+  id: z.string(),
+  title: z.string(),
+  is_active: z.boolean(),
+  configuration: z.record(z.string(), z.unknown()),
+  accepted: z.number().int(),
+  completed: z.number().int(),
+  avg_seconds: z.number().nullable(),
+  in_progress_by_objective: z.record(z.string(), z.number().int()),
+});
+export type MissionStat = z.infer<typeof MissionStat>;
+
+export function adminMissionStats(shipId: string) {
+  return call("admin_mission_stats", { p_ship_id: shipId }, z.array(MissionStat));
+}
+
+export function adminUpdateMission(shipId: string, missionId: string, active: boolean, xp: number, gold: number, actor: string) {
+  return call(
+    "admin_update_mission",
+    { p_ship_id: shipId, p_mission_id: missionId, p_active: active, p_xp: xp, p_gold: gold, p_actor: actor },
+    z.boolean(),
+  );
+}
+
+export function adminResetPlayerMission(shipId: string, playerId: string, missionId: string, actor: string) {
+  return call(
+    "admin_reset_player_mission",
+    { p_ship_id: shipId, p_player_id: playerId, p_mission_id: missionId, p_actor: actor },
+    z.boolean(),
+  );
+}

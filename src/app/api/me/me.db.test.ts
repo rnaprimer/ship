@@ -108,8 +108,10 @@ describe.skipIf(!hasDb)("sessions and positions (database)", () => {
     });
 
     it("rejects saves too close together", async () => {
-      const a = await board();
-      const res = await savePos(req("/api/me/position", { body: pos(spawn.x, spawn.y - 10), cookie: a.cookie }));
+      // Boarding saves the spawn position; a second save right after is too soon.
+      // (No extra lookups in between: each round trip to the database takes time.)
+      const res0 = await redeem(req("/api/boarding/redeem", { body: { code: await mintCode(ship), username: `quick_${Date.now() % 100000}_${n++}`, characterVariant: 0 } }));
+      const res = await savePos(req("/api/me/position", { body: pos(spawn.x, spawn.y - 10), cookie: cookieFrom(res0) }));
       expect(res.status).toBe(429);
     });
 

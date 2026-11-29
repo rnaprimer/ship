@@ -1,7 +1,7 @@
 import { authenticate, PositionBody, savePlayerPosition } from "@/lib/player/service";
 import { isSameOrigin, json, readJson } from "@/lib/http/request";
 
-const STATUS = { WRONG_MAP: 409, NOT_WALKABLE: 422, TOO_FAST: 422, TOO_SOON: 429 } as const;
+const STATUS = { WRONG_MAP: 409, NOT_WALKABLE: 422, TOO_FAST: 422, TOO_SOON: 429, LOCKED: 403 } as const;
 
 /**
  * POST /api/me/position: saves the signed-in player's own position. The

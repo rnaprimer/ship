@@ -114,6 +114,10 @@ export function firstDeck(): BuiltMap {
   m.interact("globe", "Spin the globe", 85, 8, 1, 2);
   m.interact("chest", "Open the sea chest", 88, 8, 2, 2);
   m.interact("bed", "Rest in the captain's bed", 96, 11, 2, 3);
+  // Mission 1 (2026-11-29): a cabin chest, the ship's plan and a dropped note.
+  m.place(P.chest(false), 97, 18);
+  m.place(P.table(2, 1, "map"), 94, 20);
+  m.place(P.letter, 98, 14);
   m.interact("chart", "Read the captain's log", 92, 25, 3, 2, "Day 112. Calm seas, full sails. The crew grows by the hour. Someone keeps leaving rope in the galley.");
 
   m.area("Foredeck", 8, 6, 26, 26);
@@ -238,6 +242,7 @@ export function secondDeck(): BuiltMap {
   m.interact("target", "Throw a dagger", 45, 8, 1, 2);
   m.interact("bed", "Take a nap", 22, 9, 2, 3);
   m.interact("chest", "Open the cargo chest", 90, 16, 2, 2);
+  m.interact("travel", "Climb down to the cargo hold", 78, 23, 4, 4, "cargo-hold");
 
   m.area("Crew quarters", 18, 9, 18, 12);
   m.area("Workshop", 18, 22, 18, 8);

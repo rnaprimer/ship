@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => ({
     // Loads .env.local so *.db.test.ts can reach Supabase; they skip themselves when it is missing.
     env: loadEnv(mode, process.cwd(), ""),
     testTimeout: 30_000,
+    // The database tests talk to a remote project and include timing checks
+    // (rate limits, "too soon" saves); too many at once makes them flaky.
+    maxWorkers: 3,
     hookTimeout: 30_000,
   },
 }));

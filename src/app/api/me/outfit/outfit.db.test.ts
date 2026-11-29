@@ -97,9 +97,12 @@ describe.skipIf(!hasDb)("POST /api/me/outfit (database)", () => {
 
   it("limits how often you can change", async () => {
     const a = await board();
-    const statuses: number[] = [];
-    for (let i = 0; i < 31; i++) statuses.push((await setOutfit(req("/api/me/outfit", { body: { ...cook, hat: i % 10 }, cookie: a.cookie }))).status);
-    expect(statuses.slice(0, 30).every((s) => s === 204)).toBe(true);
-    expect(statuses[30]).toBe(429);
+    // The limit counts per clock minute: don't start in the last few seconds of one.
+    while (new Date().getSeconds() > 50) await new Promise((r) => setTimeout(r, 1000));
+    const statuses = await Promise.all(
+      Array.from({ length: 31 }, (_, i) => setOutfit(req("/api/me/outfit", { body: { ...cook, hat: i % 10 }, cookie: a.cookie })).then((r) => r.status)),
+    );
+    expect(statuses.filter((s) => s === 204)).toHaveLength(30);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(1);
   }, 60_000);
 });

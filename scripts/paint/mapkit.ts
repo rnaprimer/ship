@@ -30,7 +30,8 @@ export type ActivityKind =
   | "potion"
   | "ritual"
   | "target"
-  | "globe";
+  | "globe"
+  | "travel";
 
 /** Something a passenger can use: its tile rect, prompt label and optional flavour text. */
 export type Interactable = { id: string; kind: ActivityKind; label: string; x: number; y: number; w: number; h: number; text?: string };

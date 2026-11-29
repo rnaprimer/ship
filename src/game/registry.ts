@@ -5,4 +5,6 @@ export const REGISTRY = {
   passengers: "passengers",
   initialPosition: "initialPosition",
   savePosition: "savePosition",
+  /** The player's game state at load (missions, rank, inventory); updates arrive as "game" events. */
+  game: "game",
 } as const;

@@ -8,8 +8,10 @@ import { sendPosition } from "@/lib/client/positionApi";
 import { GameCanvas } from "./GameCanvas";
 import { PlayerHUD } from "./PlayerHUD";
 import { VirtualJoystick } from "./VirtualJoystick";
+import { GameStore, type GameState } from "@/game/missions/store";
+import { startAmbience } from "@/game/systems/sfx";
 
-type Loaded = { player: PlayerProfile; position: StartPosition; passengers: PassengerProfile[] };
+type Loaded = { player: PlayerProfile; position: StartPosition; passengers: PassengerProfile[]; game: GameState };
 
 /** Loads the signed-in player (or sends them to /board), then starts the game. */
 export function ShipExperience() {
@@ -29,11 +31,16 @@ export function ShipExperience() {
         }
         if (!meRes.ok) throw new Error(`me ${meRes.status}`);
         const me = (await meRes.json()) as { player: PlayerProfile; position: StartPosition };
-        const passengersRes = await fetch("/api/ship/passengers", { cache: "no-store" });
+        const [passengersRes, gameRes] = await Promise.all([
+          fetch("/api/ship/passengers", { cache: "no-store" }),
+          fetch("/api/me/game", { cache: "no-store" }),
+        ]);
         const passengers = passengersRes.ok
           ? ((await passengersRes.json()) as { passengers: PassengerProfile[] }).passengers
           : [];
-        if (!cancelled) setData({ player: me.player, position: me.position, passengers });
+        if (!gameRes.ok) throw new Error(`game ${gameRes.status}`);
+        const game = (await gameRes.json()) as GameState;
+        if (!cancelled) setData({ player: me.player, position: me.position, passengers, game });
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -42,6 +49,37 @@ export function ShipExperience() {
       cancelled = true;
     };
   }, [router]);
+
+  // The mission store: the one place that talks to the mission API.
+  const [store, setStore] = useState<GameStore | null>(null);
+  useEffect(() => {
+    if (!data) return;
+    const st = new GameStore(bus, data.game);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStore(st);
+    const offs = [
+      bus.on("missionAccept", ({ missionId, at }) => st.accept(missionId, at)),
+      bus.on("missionSend", ({ missionId, event }) => st.send(missionId, event)),
+      bus.on("missionResult", (r) => {
+        if (r.error === "UNAUTHENTICATED") router.replace("/");
+      }),
+    ];
+    // Back from another tab or app: pick up any progress made elsewhere.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") st.refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    // Sound can only start after the player touches or presses something.
+    const firstTouch = () => startAmbience();
+    window.addEventListener("pointerdown", firstTouch, { once: true });
+    window.addEventListener("keydown", firstTouch, { once: true });
+    return () => {
+      offs.forEach((off) => off());
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pointerdown", firstTouch);
+      window.removeEventListener("keydown", firstTouch);
+    };
+  }, [bus, data, router]);
 
   // Every minute while the page is visible, refresh who is active or stale.
   useEffect(() => {
@@ -83,9 +121,10 @@ export function ShipExperience() {
         passengers={data.passengers}
         initialPosition={data.position}
         savePosition={sendPosition}
+        game={data.game}
       />
       <VirtualJoystick bus={bus} />
-      <PlayerHUD bus={bus} player={data.player} />
+      <PlayerHUD bus={bus} player={data.player} initialGame={store?.game ?? data.game} />
     </>
   );
 }

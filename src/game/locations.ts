@@ -19,3 +19,6 @@ export const LOCATIONS: { left: Location[]; right: Location[] } = {
 };
 
 export const ALL_LOCATIONS: Location[] = [...LOCATIONS.left, ...LOCATIONS.right];
+
+/** Places reached on foot only (a hatch or ladder), never from the picker. */
+export const HIDDEN_LOCATIONS: Location[] = [{ mapId: "cargo-hold", name: "Cargo Hold", blurb: "Below the Second Deck, through the hatch" }];

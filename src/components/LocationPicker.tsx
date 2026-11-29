@@ -8,13 +8,15 @@ type Props = {
   current: string | null;
   onPick: (mapId: string) => void;
   onClose: () => void;
+  /** Places still locked for this player (the Secret Deck before mission 1). */
+  locked?: string[];
 };
 
 /**
  * The ship map: the logo and ship in the middle, three places down each side.
  * Picking one takes the player to that place's arrival point.
  */
-export function LocationPicker({ current, onPick, onClose }: Props) {
+export function LocationPicker({ current, onPick, onClose, locked = [] }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,6 +34,18 @@ export function LocationPicker({ current, onPick, onClose }: Props) {
 
   const card = (loc: Location) => {
     const here = loc.mapId === current;
+    const isLocked = locked.includes(loc.mapId);
+    if (isLocked)
+      return (
+        <div
+          key={loc.mapId}
+          aria-label={`${loc.name}: locked`}
+          className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-sm bg-[#c9d6da] px-3 py-4 text-center opacity-80 shadow-[0_3px_0_rgba(11,58,71,0.25)] lg:min-h-32"
+        >
+          <span className="font-heading text-base font-bold tracking-wide text-[#333] sm:text-lg">🔒 {loc.name}</span>
+          <span className="text-xs leading-snug text-[#0b3a47] sm:text-sm">Finish &ldquo;The Captain&apos;s Missing Compass&rdquo; to unlock</span>
+        </div>
+      );
     return (
       <button
         key={loc.mapId}

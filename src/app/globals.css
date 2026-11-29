@@ -108,3 +108,40 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .home-ship, .live-dot { animation: none; }
 }
+
+/* --- Missions (2026-11-29) ------------------------------------------------- */
+@keyframes dialogue-in {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.dialogue-in { animation: dialogue-in 220ms ease-out; }
+@keyframes banner-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  12% { transform: scale(1.08); opacity: 1; }
+  20% { transform: scale(1); }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.banner-pop { animation: banner-pop 2.8s ease-out forwards; }
+@keyframes lock-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-3deg); }
+  40% { transform: translateX(6px) rotate(3deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.lock-shake { animation: lock-shake 0.45s ease-in-out; }
+@keyframes reward-pop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.reward-pop { animation: reward-pop 0.4s ease-out; }
+@keyframes level-up {
+  0% { transform: scale(0.5); opacity: 0; }
+  60% { transform: scale(1.1); opacity: 1; }
+  100% { transform: none; }
+}
+.level-up { animation: level-up 0.6s 1.6s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .dialogue-in, .banner-pop, .lock-shake, .reward-pop, .level-up { animation: none; }
+}
