@@ -4,6 +4,7 @@ import { aesGcmDecryptHex, aesGcmEncryptHex } from "../security/crypto";
 import { issueInvite, recordInviteDelivery } from "../db/rpc";
 import { boardingUrl, secrets, serverEnv } from "../env";
 import type { DeliveryStatusRequest, IssueRequest, IssueResponse } from "./contract";
+import { makePassToken } from "../pass/token";
 
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -35,12 +36,14 @@ export async function issueForComment(req: IssueRequest): Promise<IssueResponse>
       if (!decrypted) throw new Error("stored code failed to decrypt");
       plain = decrypted;
     }
+    const formatted = formatCode(plain);
     return {
       status: result.status,
       invitation_id: result.invitation_id!,
-      boarding_code: formatCode(plain),
+      boarding_code: formatted,
       expires_at: new Date(result.expires_at!).toISOString(),
       ship_url: boardingUrl(),
+      pass_image_url: `${new URL(boardingUrl()).origin}/pass/${await makePassToken(formatted)}.png`,
     };
   }
   return { status: result.status };

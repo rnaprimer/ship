@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { admin, createTestShip, deleteTestShip, hasDb, req, signedReq } from "../../../../test/db";
 import { POST as issue } from "./issue/route";
+import { GET as getPass } from "../../pass/[token]/route";
 import { POST as delivery } from "./delivery-status/route";
 import { POST as redeem } from "../../api/boarding/redeem/route";
 import { INTERNAL_PATHS } from "@/lib/internal/contract";
@@ -75,6 +76,13 @@ describe.skipIf(!hasDb)("internal invites API (database)", () => {
       expect(r.status).toBe(200);
       expect(r.body).toMatchObject({ status: "issued", ship_url: expect.stringMatching(/\/board$/) });
       expect(r.body.boarding_code).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
+      // The pass picture link: the code only encrypted, and the picture draws for it.
+      expect(r.body.pass_image_url).toMatch(/^https?:\/\/[^/]+\/pass\/[0-9a-f]+\.png$/);
+      expect(r.body.pass_image_url).not.toContain(r.body.boarding_code.slice(0, 4));
+      const token = r.body.pass_image_url.split("/pass/")[1];
+      const img = await getPass(new Request(`http://ship.test/pass/${token}`), { params: Promise.resolve({ token }) });
+      expect(img.status).toBe(200);
+      expect(img.headers.get("content-type")).toBe("image/png");
       const res = await redeem(
         req("/api/boarding/redeem", { body: { code: r.body.boarding_code, username: `dm_${seq}_${Date.now() % 1e5}`, characterVariant: 0 } }),
       );

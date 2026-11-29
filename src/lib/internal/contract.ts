@@ -46,6 +46,8 @@ export const IssueResponse = z.discriminatedUnion("status", [
     boarding_code: z.string().regex(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/),
     expires_at: z.string(),
     ship_url: z.url(),
+    /** A picture of the boarding pass for the DM. The link carries the code only encrypted, and expires within the hour. */
+    pass_image_url: z.url().optional(),
   }),
   z.object({
     /** No code to send: already a passenger, boarding paused, or this comment's invite is spent. */
