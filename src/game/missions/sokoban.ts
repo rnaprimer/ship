@@ -89,17 +89,36 @@ export function tryPush(p: Puzzle, crates: readonly Tile[], player: Tile, push: 
   return { crates: next, player: { x: push.x, y: push.y } };
 }
 
-/** True when the exit can be reached after these pushes, all of them legal. */
-export function replay(p: Puzzle, pushes: readonly Push[]): boolean {
+/**
+ * True when the exit can be reached from the start after these pushes.
+ *
+ * strict: every push must also be made from a tile the player could walk to
+ * at that moment, following on from the previous push.
+ * loose (the default for the game): every push must move a real crate into
+ * an open tile, and the final arrangement must leave a way from the start to
+ * the exit. Reloads and "Reset crates" can leave the walked route out of step
+ * with the recorded pushes; the loose check still proves the path was cleared.
+ */
+export function replay(p: Puzzle, pushes: readonly Push[], opts: { strict?: boolean } = {}): boolean {
   let crates: Tile[] = [...p.crates];
   let player = p.start;
   for (const push of pushes) {
-    const r = tryPush(p, crates, player, push);
-    if (!r) return false;
-    crates = r.crates;
-    player = r.player;
+    if (opts.strict) {
+      const r = tryPush(p, crates, player, push);
+      if (!r) return false;
+      crates = r.crates;
+      player = r.player;
+      continue;
+    }
+    const [dx, dy] = DIRS[push.dir];
+    const i = crates.findIndex((c) => c.x === push.x && c.y === push.y);
+    const behind = { x: push.x - dx, y: push.y - dy };
+    const front = { x: push.x + dx, y: push.y + dy };
+    // Someone must be able to stand behind the crate (open floor), and the tile ahead must be free.
+    if (i < 0 || !isOpen(p, crates, behind) || !isOpen(p, crates, front)) return false;
+    crates = crates.map((c, j) => (j === i ? front : c));
   }
-  return reachable(p, crates, player).has(key(p, p.exit));
+  return reachable(p, crates, opts.strict ? player : p.start).has(key(p, p.exit));
 }
 
 /** Fewest pushes that open the way to the exit (breadth-first), or null. */

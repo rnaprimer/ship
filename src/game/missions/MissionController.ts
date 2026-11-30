@@ -18,7 +18,7 @@ import { distanceTo, REACH } from "../systems/interactions";
 import type { Vec } from "../systems/movement";
 import { MISSION_001 } from "./definitions";
 import { CARGO_MAP_ID, CARGO_MAZE, CHEST, DOOR, mapToMaze, mazeToMap, OPEN_HOLD } from "./cargoHold";
-import { DIRS, isOpen, solve, tryPush, type Dir, type Push, type Tile } from "./sokoban";
+import { DIRS, isOpen, reachable, solve, tryPush, type Dir, type Push, type Tile } from "./sokoban";
 import { parrotAt, PARROT_START } from "./parrot";
 import { CATCH_RANGE } from "./engine";
 import type { GameState } from "./store";
@@ -88,6 +88,7 @@ export class MissionController {
   private chaseLastTick = -1;
   private chaseFailed = false;
   private mazeSent = false;
+  private mazeRetryWait = false;
   private enterSent = false;
   private theft = false;
   /** Scene time the theft began; the chase starts a moment later from update(). */
@@ -199,6 +200,7 @@ export class MissionController {
     const tiles = this.cratesAfter(this.pushes) ?? [...CARGO_MAZE.crates];
     if (!this.cratesAfter(this.pushes)) this.pushes = [];
     for (const t of tiles) this.addCrate(t);
+    this.checkMazePosition();
   }
 
   private addCrate(t: Tile) {
@@ -255,13 +257,36 @@ export class MissionController {
       c.zone.setPosition(m.x * TILE + 8, m.y * TILE + 8);
       c.zone.body.updateFromGameObject();
     });
-    // Standing where a crate now sits? Step back to the maze entrance.
+    // Back to the maze entrance too, so the crates and your route start over together.
+    this.moveToMazeStart();
+    this.mazeRetryWait = false;
+    this.d.say("The crates slide back to where they started, and so do you.");
+  }
+
+  private moveToMazeStart() {
+    const s = mazeToMap(CARGO_MAZE.start);
+    const x = s.x * TILE + 8;
+    const y = s.y * TILE + 12;
+    this.d.player.sprite.setPosition(x, y);
+    (this.d.player.sprite.body as Phaser.Physics.Arcade.Body).reset(x, y);
+  }
+
+  /**
+   * Arriving in the hold mid-maze: if you're standing somewhere the crates as
+   * they are now wouldn't let you reach (the browser lost its saved crates,
+   * say), start the maze again from the entrance.
+   */
+  private checkMazePosition() {
+    if (this.objective() !== "cargo_maze") return;
+    const crates = this.crates.map((c) => c.tile);
+    const open = reachable(CARGO_MAZE, crates, CARGO_MAZE.start);
     const me = mapToMaze(this.playerTile());
-    if (CARGO_MAZE.crates.some((c) => c.x === me.x && c.y === me.y)) {
-      const s = mazeToMap(CARGO_MAZE.start);
-      this.d.player.sprite.setPosition(s.x * TILE + 8, s.y * TILE + 12);
-    }
-    this.d.say("The crates slide back to where they started.");
+    const inMaze = me.x >= 0 && me.y >= 0 && me.x < CARGO_MAZE.w && me.y < CARGO_MAZE.h;
+    const pastMaze = this.playerTile().x >= mazeToMap({ x: CARGO_MAZE.w - 1, y: 0 }).x;
+    const ok = inMaze ? open.has(me.y * CARGO_MAZE.w + me.x) : !pastMaze || open.has(CARGO_MAZE.exit.y * CARGO_MAZE.w + CARGO_MAZE.exit.x);
+    if (ok) return;
+    this.moveToMazeStart();
+    this.d.say("The crates are back where they started. Find your way through the maze again!");
   }
 
   private playerTile(): Tile {
@@ -324,7 +349,13 @@ export class MissionController {
   private checkMazeExit() {
     if (this.objective() !== "cargo_maze" || this.mazeSent) return;
     const obj = def.objectives.find((o) => o.id === "cargo_maze")!;
-    if (distanceTo({ ...obj.spot!, id: "", kind: "chart", label: "" }, this.d.player.x, this.d.player.y - 3) > 2) return;
+    const d = distanceTo({ ...obj.spot!, id: "", kind: "chart", label: "" }, this.d.player.x, this.d.player.y - 3);
+    // After a refusal, try again only once you've stepped away and come back.
+    if (this.mazeRetryWait) {
+      if (d > 24) this.mazeRetryWait = false;
+      return;
+    }
+    if (d > 2) return;
     this.mazeSent = true;
     this.send({ kind: "maze", pushes: this.pushes, at: this.at() });
   }
@@ -496,7 +527,8 @@ export class MissionController {
     if (!ok) {
       if (request === "maze") {
         this.mazeSent = false;
-        this.d.say("Hmm, the way doesn't look clear. Try Reset crates if you're stuck.");
+        this.mazeRetryWait = true;
+        this.d.say("The crates don't match your path. Tap Reset crates to start the maze again from the entrance.");
       }
       if (request === "catch" && error === "TOO_FAR") this.d.say("So close! Get right next to it.");
       if (request === "catch" && error === "TOO_SLOW") {

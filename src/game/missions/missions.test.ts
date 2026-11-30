@@ -87,6 +87,20 @@ describe("cargo maze (Sokoban rules)", () => {
     expect(tryPush(twoCrates, twoCrates.crates, twoCrates.start, { x: 2, y: 1, dir: "right" })).toBeNull(); // into a crate
   });
 
+  it("accepts a cleared path even when the route was interrupted (reset or reload), but not impossible moves", () => {
+    const sol = solve(CARGO_MAZE)!;
+    // The same crate moves in another order: the strict replay can't walk it, the game's check accepts it.
+    const reordered = [...sol.slice(1), sol[0]];
+    expect(replay(CARGO_MAZE, reordered, { strict: true })).toBe(false);
+    expect(replay(CARGO_MAZE, reordered)).toBe(true);
+    // Clearing the first gate another way (pushing it aside) also counts.
+    expect(replay(CARGO_MAZE, [{ x: 3, y: 3, dir: "left" }, ...sol.slice(1)])).toBe(true);
+    // A crate pushed into a wall, a push with no crate, or moves that leave the way blocked never count.
+    expect(replay(CARGO_MAZE, [...sol, { x: 13, y: 6, dir: "right" }])).toBe(false);
+    expect(replay(CARGO_MAZE, [{ x: 5, y: 5, dir: "down" }, ...sol])).toBe(false);
+    expect(replay(CARGO_MAZE, [{ x: 2, y: 2, dir: "left" }])).toBe(false);
+  });
+
   it("rejects made-up solutions", () => {
     expect(replay(CARGO_MAZE, [])).toBe(false);
     expect(replay(CARGO_MAZE, [{ x: 13, y: 3, dir: "down" }])).toBe(false); // can't reach it yet
